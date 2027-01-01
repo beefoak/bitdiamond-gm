@@ -45,8 +45,9 @@ function rawDef(a, pos) {
   return 50;
 }
 // how well he knows a position, 0-1. Learned positions live in p.px; close relatives come partly free.
+// p.np is set only while a player is still learning a new main position.
 const NEAR = { '1B': { LF: .6, '3B': .8, C: .5, RF: .5, DH: .7 }, '2B': { SS: .95, '3B': .75 }, '3B': { SS: .85, '2B': .7, '1B': .5 }, SS: { '2B': .65, '3B': .5 }, LF: { CF: 1, RF: .95, '1B': .4 }, CF: { LF: .55, RF: .65 }, RF: { CF: .95, LF: .85 } };
-function fam(p, pos) { if (pos === 'DH' || pos === p.pos) return 1; let f = (p.px && p.px[pos]) || 0; const n = NEAR[pos]; if (n && n[p.pos]) f = Math.max(f, n[p.pos]); return Math.max(f, pos === 'C' ? 0 : .25); }
+function fam(p, pos) { if (pos === 'DH') return 1; const own = p.np || 1; if (pos === p.pos) return own; let f = (p.px && p.px[pos]) || 0; const n = NEAR[pos]; if (n && n[p.pos]) f = Math.max(f, n[p.pos] * own); return Math.max(f, pos === 'C' ? 0 : .25); }
 function defAt(p, pos) { if (pos === 'DH') return 50; return rawDef(p.a, pos) - (1 - fam(p, pos)) * 32; }
 function repR(pt, k) { const v = pt.map(x => x[k]).sort((a, b) => b - a); return v.length > 2 ? v[0] * .5 + v[1] * .3 + v[2] * .2 : v.length > 1 ? v[0] * .6 + v[1] * .4 - 2 : (v[0] || 40) - 4; }
 function stuff(p) { return .5 * p.a.vel + .5 * repR(p.pt, 1); }
@@ -55,7 +56,19 @@ function pitOvr(a, pt, k, pos) { return .36 * (.5 * a.vel + .5 * repR(pt, k)) + 
 function ovrAt(p, pos) { if (isP(p)) return pos === 'SP' && p.pos === 'RP' ? p.ovr - 8 - Math.max(0, 45 - p.a.sta) * .3 : p.ovr; return hitOvr(p.a, pos, defAt(p, pos)); }
 function setOvr(p) {
   if (isP(p)) { p.ovr = Math.round(pitOvr(p.a, p.pt, 1, p.pos)); p.pot = Math.max(p.ovr, Math.round(pitOvr(p.p, p.pt, 2, p.pos))); }
-  else { p.ovr = Math.round(hitOvr(p.a, p.pos)); p.pot = Math.max(p.ovr, Math.round(hitOvr(p.p, p.pos))); }
+  else { p.ovr = Math.round(hitOvr(p.a, p.pos, defAt(p, p.pos))); p.pot = Math.max(p.ovr, Math.round(hitOvr(p.p, p.pos))); }
+}
+// ---------- changing and learning positions ----------
+const LEARN_K = { C: .6, SS: .75, CF: .85, '2B': .9, '3B': .95, LF: 1.15, RF: 1.15, '1B': 1.25 };
+const posChoices = (L, p) => isP(p) ? ['SP', 'RP'] : L.clubs[p.tid] && rules(L).dh(L.clubs[p.tid].lg) || p.pos === 'DH' ? [...FIELD, 'DH'] : FIELD;
+function learnRate(p, pos) { return (LEARN_K[pos] || 1) * (p.age < 24 ? 1.15 : p.age > 30 ? .8 : 1) * (.6 + p.mk.ch * .008); }
+// one dose of work at a position; returns true when he has mastered it
+function learn(p, pos, k) { const f = fam(p, pos); if (isP(p) || pos === 'DH' || f >= 1) return false; let n = Math.round((f + k * learnRate(p, pos) * (1.05 - f)) * 1000) / 1000; const done = n >= .97; if (done) n = 1; if (pos === p.pos) { if (done) delete p.np; else p.np = n; setOvr(p); } else { p.px = p.px || {}; p.px[pos] = n; } if (done && p.plan && p.plan.pos === pos) p.plan.pos = null; return done; }
+// make another position his main one. What he already knows is kept; what he does not know must be learned.
+function setPos(L, p, pos) {
+  if (pos === p.pos) return 'He already plays there.'; if (!posChoices(L, p).includes(pos)) return isP(p) ? 'Pitchers can only start or relieve.' : 'He cannot play there.'; const was = p.pos;
+  if (!isP(p)) { const k = {}; for (const q of FIELD) { const f = fam(p, q); if (f > .25) k[q] = Math.round(f * 1000) / 1000; } const f = pos === 'DH' ? 1 : Math.max(.1, k[pos] || (pos === 'C' ? .1 : .25)); delete k[pos]; p.px = k; p.pos = pos; if (f < .97) p.np = f; else delete p.np; if (p.plan && p.plan.pos === pos) p.plan.pos = null; } else { p.pos = pos; p.role = pos === 'SP' ? 'SP' : 'MR'; }
+  setOvr(p); for (const r of (L.rep && L.rep[p.id]) || []) { const e = gradeOvr(p, r.g); r.o = e[0]; r.f = e[1]; } (p.log = p.log || []).push([L.year, `Moved from ${was} to ${pos}`]); const c = L.clubs[p.tid]; if (c) { if (isP(p) && c.rot) { c.rot = c.rot.filter(i => i !== p.id); } c._d = 1; c._lu = null; } return null;
 }
 function r20(v) { return clamp(Math.round(v), 20, 80); }
 

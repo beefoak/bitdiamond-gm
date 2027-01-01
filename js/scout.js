@@ -24,7 +24,7 @@ function look(L, s, p, prev) {
 }
 function gradeOvr(p, g) { // overall from a scout's own numbers
   if (isP(p)) { const pt = p.pt.map(x => [x[0], g[x[0]] ? g[x[0]][0] : 45, g[x[0]] ? g[x[0]][1] : 48]), a = (i) => ({ vel: g.vel[i], mov: g.mov[i], ctl: g.ctl[i], sta: g.sta[i] }); return [Math.round(pitOvr(a(0), pt, 1, p.pos)), Math.round(pitOvr(a(1), pt, 2, p.pos))]; }
-  const a = (i) => ({ con: g.con[i], pow: g.pow[i], eye: g.eye[i], kav: g.con[i], spd: g.spd[i], fld: g.fld[i], arm: g.arm[i], cat: g.cat ? g.cat[i] : 30 }); return [Math.round(hitOvr(a(0), p.pos)), Math.round(hitOvr(a(1), p.pos))];
+  const a = (i) => ({ con: g.con[i], pow: g.pow[i], eye: g.eye[i], kav: g.con[i], spd: g.spd[i], fld: g.fld[i], arm: g.arm[i], cat: g.cat ? g.cat[i] : 30 }); return [Math.round(hitOvr(a(0), p.pos, p.pos === 'DH' ? 50 : rawDef(a(0), p.pos) - (1 - fam(p, p.pos)) * 32)), Math.round(hitOvr(a(1), p.pos))];
 }
 function report(L, s, p) { L.rep = L.rep || {}; const a = L.rep[p.id] = L.rep[p.id] || [], i = a.findIndex(r => r.s === s.id), r = look(L, s, p, i >= 0 && L.year - a[i].y < 2 ? a[i] : null); if (i >= 0) a.splice(i, 1); a.push(r); if (a.length > 6) a.shift(); s.n++; const h = s.log.find(x => x[0] === p.id); if (h) h[2] = r.f; else { s.log.push([p.id, L.year, r.f, fullName(p), p.pos]); if (s.log.length > 60) s.log.shift(); } if (r.f >= 50) p.keep = 1; return r; }
 // what the whole industry thinks: stable, vague, sometimes wrong
@@ -39,6 +39,8 @@ function view(L, p) { // {o:[lo,hi], f:[lo,hi], exact, g:{tool:[lo,hi,flo,fhi]},
   const mix = (get, a, f, key, sc) => { let w = 1 / (pub * pub * 1.6), c = w * (a + pubNoise(p, key) * pub * .62 * sc), q = w * (f + pubNoise(p, key + 'f') * pub * .8 * sc), W = w; for (const r of rs) { const v = get(r); if (!v) continue; const age = L.year - r.y, sd = r.sk + 1.6 + age * 3.5, k = 1 / (sd * sd); c += k * v[0]; q += k * v[1]; W += k; } const h = Math.sqrt(1 / W) * .95 + (rs.length ? 0 : .8), lo = c / W, up = Math.max(q / W, lo); return [r20(lo - h * .75), r20(lo + h * .75), r20(up - h), r20(up + h)]; };
   for (const t of T) { const [a, f] = tru(t); g[t] = mix(r => r.g[t], a, f, t, 1); } const v = mix(r => [r.o, r.f], p.ovr, p.pot, 'ovr', .72); return { o: [v[0], v[1]], f: [v[2], v[3]], exact: false, g, n: rs.length };
 }
+// what the club believes he would be at a position: [rating today, rating once he knows it, glove once he knows it]
+function posView(L, p, pos, v) { v = v || view(L, p); if (isP(p)) { const o = midO(v), d = (q) => q === 'SP' ? (p.a.sta - 50) * .08 : 0; return [o + d(pos) - d(p.pos), o + d(pos) - d(p.pos), 50]; } if (v.exact) return [pos === p.pos ? p.ovr : ovrAt(p, pos), hitOvr(p.a, pos), rawDef(p.a, pos)]; const a = {}; for (const t in v.g) a[t] = (v.g[t][0] + v.g[t][1]) / 2; a.kav = a.con; if (a.cat === undefined) a.cat = r20(p.a.cat + pubNoise(p, 'cat') * 3.4); const at = (q, f) => hitOvr(a, q, q === 'DH' ? 50 : rawDef(a, q) - (1 - f) * 32), base = midO(v) - at(p.pos, fam(p, p.pos)); return [base + at(pos, fam(p, pos)), base + at(pos, 1), rawDef(a, pos)]; }
 const midF = (v) => (v.f[0] + v.f[1]) / 2, midO = (v) => (v.o[0] + v.o[1]) / 2;
 function futureVal(L, p) { const v = view(L, p); return Math.round((midF(v) * .72 + midO(v) * .28) * 10) / 10; }
 function riskOf(L, p) { const v = view(L, p), g = midF(v) - midO(v), s = g * .5 + (v.f[1] - v.f[0]) * .35 + Math.max(0, 22 - p.age) + (p.ih ? p.ih.length * 1.2 : 0) + (isP(p) ? 1.5 : 0); return s < 6 ? 'Low' : s < 11 ? 'Medium' : s < 16 ? 'High' : 'Extreme'; }

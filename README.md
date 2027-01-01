@@ -17,6 +17,8 @@ Then go to http://localhost:8000. Saves live in the browser (three slots). Expor
 - **Any starting year.** The league, clubs, schedule, rules, rosters and money fit the year. History before your start is simulated, so the record book is full on day one.
 - **Your club, your names.** Clubs stand in for real ones. Change any name, short name or colors at the start or later.
 - **Farm system.** Working agreements, owned farm clubs, development plans, options, the 40-man list and Rule 5, each from the year it existed.
+- **Positions and development.** Move any player to a new main position or teach him a second one. His tools decide how good he can be there, and drills and games teach him the rest. The Development page tracks everyone's progress month by month.
+- **Lineups.** Your manager sets them until you change something; then the batting order, positions, rotation and bullpen are yours, against righties and lefties.
 - **Scouting.** Scouts have eyes for hitters, pitchers or makeup, home regions and assignments. You see ranges, not true ratings, and they narrow with more looks.
 - **Prospect profiles.** Tool grades now and at peak, risk, background, written reports, and a look back at how the reports turned out.
 - **Front office.** Contracts, trades, waivers, free agency, arbitration, the amateur draft and luxury tax arrive when they did in real life.
@@ -31,6 +33,7 @@ Two options at the start: *Timeline* (clubs and rules change as they did, or sta
 Node only, nothing to install.
 
     node tests/front.test.js            # fog, bonuses, era tools, saves, thin rosters
+    node tests/position.test.js         # position changes, learning, hand-set lineups
     node tests/history.test.js 3        # generated history, by seed
     node tests/era.test.js 1968,2000    # run scoring and averages against the real year
     node tests/season.test.js 1927 1    # full seasons from a start year

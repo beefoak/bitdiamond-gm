@@ -209,7 +209,7 @@ function xrOf(e) { if (e.xr) return e.xr; const hh = (1 - e.k - e.bb - e.hp - e.
 function bestNine(pl, dh, vs) { // greedy by scarcity; returns [{p,pos}]
   const pool = pl.filter(p => !isP(p)), out = [], used = new Set(), adj = vs ? (p) => platoon(p, { th: vs }) * .35 : () => 0;
   const need = dh ? [...FIELD, 'DH'] : FIELD, ord = ['C', 'SS', 'CF', '2B', '3B', 'RF', 'LF', '1B', 'DH'].filter(x => need.includes(x));
-  for (const pos of ord) { let b = null, bv = -99; for (const p of pool) { if (used.has(p.id)) continue; const v = ovrAt(p, pos) + adj(p) + (p.pos === pos ? 2 : 0); if (v > bv) { bv = v; b = p; } } if (b) { used.add(b.id); out.push({ p: b, pos }); } }
+  for (const pos of ord) { let b = null, bv = -99; for (const p of pool) { if (used.has(p.id)) continue; const v = ovrAt(p, pos) + adj(p) + (p.pos === pos ? (p.np ? 5 : 2) : 0); if (v > bv) { bv = v; b = p; } } if (b) { used.add(b.id); out.push({ p: b, pos }); } }
   // one round of swaps: a bench bat who beats someone at his spot by moving a teammate
   for (const x of out) for (const y of out) if (x !== y) { const cur = ovrAt(x.p, x.pos) + ovrAt(y.p, y.pos), sw = ovrAt(x.p, y.pos) + ovrAt(y.p, x.pos); if (sw > cur + 1.5) { const t = x.pos; x.pos = y.pos; y.pos = t; } }
   return out;
