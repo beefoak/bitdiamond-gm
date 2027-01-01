@@ -24,6 +24,8 @@ Then go to http://localhost:8000. Saves live in the browser (three slots). Expor
 - **Front office.** Contracts, trades, waivers, free agency, arbitration, the amateur draft and luxury tax arrive when they did in real life.
 - **Player bonuses.** Optional, per player and per year: awards, titles, club winning percentage, milestones by position, and league or franchise records. Your staff writes modest ones if you never touch them. Turn that off in Settings.
 - **Games.** Watch at 1x to 40x or highlights only, and call steals, bunts, pinch hitters and pitching changes.
+- **Sortable tables.** Click any column heading to sort players by it; click again to reverse.
+- **Help.** Questions and answers on every part of the game, and a glossary, with search. Point at a column heading to see what it means.
 - **History.** Season and career records, awards, a Hall of Fame you vote for, franchise histories and your own career.
 
 Two options at the start: *Timeline* (clubs and rules change as they did, or stay frozen at your year) and *Integration* (as it happened, or one player pool from the start). In the historical setting the Negro Leagues of 1920 to 1948 are major leagues you can play in, and their records count in full.
@@ -40,6 +42,6 @@ Node only, nothing to install.
     node tests/strays.test.js 1889 1902 AA   # clubs whose league closes
     node tests/soak.test.js 1876 2030   # one long automatic save (about ten minutes)
 
-`tests/walk.js`, `era_walk.js`, `ui_flow.js` and `watch.js` are loaded into the running page and check every screen, a full year, the editing flows and a watched game. `ui_flow.js` overwrites the second and third save slots.
+`tests/walk.js`, `era_walk.js`, `ui_flow.js`, `watch.js` and `sort_help.js` are loaded into the running page and check every screen, a full year, the editing flows, a watched game, and sorting and Help. `ui_flow.js` overwrites the second and third save slots.
 
 All players are fictional. Not affiliated with any professional league.
